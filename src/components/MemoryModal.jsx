@@ -6,12 +6,14 @@ import {
   ChevronRight,
   MapPin,
   Pencil,
+  Quote,
   Star,
   X,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { formatMemoryDate } from '../lib/dateUtils';
+import { generateRomanticQuote } from '../lib/quoteGenerator';
 
 export default function MemoryModal({ memory, initialPhotoId = null, onClose }) {
   const { isAuthenticated } = useAuth();
@@ -46,6 +48,14 @@ export default function MemoryModal({ memory, initialPhotoId = null, onClose }) 
   if (!memory) return null;
 
   const activePhoto = photos[activeIndex] || null;
+  const displayQuote =
+    (memory.romantic_quote || '').trim() ||
+    generateRomanticQuote({
+      memory_date: memory.memory_date,
+      location: memory.location,
+      caption: memory.caption,
+      title: memory.title,
+    });
 
   return (
     <AnimatePresence>
@@ -174,7 +184,22 @@ export default function MemoryModal({ memory, initialPhotoId = null, onClose }) 
                 </p>
               )}
 
-              <div className="mt-5 whitespace-pre-line text-sm leading-relaxed text-cream-200/85 sm:text-base">
+              {displayQuote && (
+                <blockquote className="mt-4 rounded-r-xl border-l-2 border-rosegold-400/55 bg-burgundy-950/35 py-2.5 pl-4 pr-3">
+                  <p className="flex items-start gap-2 font-serif text-lg italic leading-relaxed text-blush-100/95">
+                    <Quote className="mt-1 h-4 w-4 shrink-0 text-rosegold-300/75" />
+                    <span>{displayQuote}</span>
+                  </p>
+                </blockquote>
+              )}
+
+              {memory.caption && (
+                <p className="mt-4 text-sm font-medium text-rosegold-200">
+                  {memory.caption}
+                </p>
+              )}
+
+              <div className="mt-4 whitespace-pre-line text-sm leading-relaxed text-cream-200/85 sm:text-base">
                 {memory.description || 'A quiet moment kept safely in our universe.'}
               </div>
             </div>

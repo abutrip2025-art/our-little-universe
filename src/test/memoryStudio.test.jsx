@@ -23,6 +23,8 @@ const sampleMemories = [
   {
     id: 'mem-1',
     title: 'Beach Sunset',
+    caption: 'Barefoot along the waves',
+    romantic_quote: 'In Goa, time moved softly beside the water.',
     description: 'Walked barefoot along the shore.',
     memory_date: '2025-05-14',
     category: 'Adventures & Trips',
@@ -95,9 +97,18 @@ describe('Memory Studio — create, preview/reorder photos, edit date, delete', 
     await user.type(screen.getByLabelText(/Memory Title/i), 'The Day We Met');
     await user.type(screen.getByLabelText(/Location/i), 'Botanical Garden');
     await user.type(
+      screen.getByLabelText(/Caption \(Optional\)/i),
+      'Shared an umbrella under the trees'
+    );
+    await user.type(
       screen.getByLabelText(/Personal Story/i),
       'It rained lightly and we shared an umbrella.'
     );
+
+    const quoteInput = screen.getByLabelText(/Romantic Quote/i);
+    expect(quoteInput.value).toContain('Botanical Garden');
+    await user.clear(quoteInput);
+    await user.type(quoteInput, 'Botanical Garden was where our forever began.');
 
     const fileInput = container.querySelector('input[type="file"]');
     const file1 = new File(['img1'], 'first.jpg', { type: 'image/jpeg' });
@@ -121,6 +132,10 @@ describe('Memory Studio — create, preview/reorder photos, edit date, delete', 
     const callArg = mockCreateMemory.mock.calls[0][0];
     expect(callArg.memory_date).toBe('2025-01-10');
     expect(callArg.title).toBe('The Day We Met');
+    expect(callArg.caption).toBe('Shared an umbrella under the trees');
+    expect(callArg.romantic_quote).toBe(
+      'Botanical Garden was where our forever began.'
+    );
     expect(callArg.files.map((f) => f.name)).toEqual(['second.png', 'first.jpg']);
     expect(mockRefreshMemories).toHaveBeenCalled();
   });

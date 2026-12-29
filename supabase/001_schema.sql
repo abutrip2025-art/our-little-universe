@@ -13,7 +13,9 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TABLE IF NOT EXISTS public.memories (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title TEXT NOT NULL CHECK (char_length(trim(title)) > 0),
+  caption TEXT NOT NULL DEFAULT '',
   description TEXT NOT NULL DEFAULT '',
+  romantic_quote TEXT NOT NULL DEFAULT '',
   memory_date DATE NOT NULL,
   category TEXT NOT NULL DEFAULT 'Everyday Magic',
   location TEXT NOT NULL DEFAULT '',

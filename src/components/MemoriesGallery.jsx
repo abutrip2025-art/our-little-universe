@@ -34,6 +34,8 @@ export default function MemoriesGallery({ memories = [], onSelectMemory }) {
       if (lowerQ) {
         const matchesText =
           memory.title?.toLowerCase().includes(lowerQ) ||
+          memory.caption?.toLowerCase().includes(lowerQ) ||
+          memory.romantic_quote?.toLowerCase().includes(lowerQ) ||
           memory.description?.toLowerCase().includes(lowerQ) ||
           memory.location?.toLowerCase().includes(lowerQ);
         if (!matchesText) continue;

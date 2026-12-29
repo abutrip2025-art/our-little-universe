@@ -19,6 +19,7 @@ Follow these steps to configure your **completely separate** Supabase backend fo
    - Restricts all **writes (`INSERT`, `UPDATE`, `DELETE`)** on tables and storage strictly to your authenticated admin account.
    - Configures the `our-private-memories` bucket (`photos/` and `music/`) for public reading and admin-only uploads/deletes.
 4. *(Optional)* Customize the dates in `supabase/003_optional_seed.sql` and run it.
+5. *(Upgrading an existing database)* Run `supabase/004_memory_captions_and_quotes.sql` to add `caption` and `romantic_quote` columns safely without affecting existing memories or photos.
 
 ## 3. Configure Admin-Only Authentication (Public Signups Disabled)
 1. Open **Authentication -> Sign In / Providers** (or **Authentication -> Settings**).

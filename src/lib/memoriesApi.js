@@ -1,4 +1,5 @@
 import { sortMemoriesChronologically } from './dateUtils';
+import { generateRomanticQuote } from './quoteGenerator';
 import {
   deleteStoragePhotos,
   getPhotoUrls,
@@ -19,7 +20,9 @@ export async function fetchAllMemories() {
       `
       id,
       title,
+      caption,
       description,
+      romantic_quote,
       memory_date,
       category,
       location,
@@ -65,7 +68,9 @@ export async function fetchAllMemories() {
  */
 export async function createMemory({
   title,
+  caption,
   description,
+  romantic_quote,
   memory_date,
   category,
   location,
@@ -75,11 +80,22 @@ export async function createMemory({
 }) {
   if (!supabase) throw new Error('Supabase is not configured.');
 
+  const resolvedQuote =
+    (romantic_quote || '').trim() ||
+    generateRomanticQuote({
+      memory_date,
+      location,
+      caption,
+      title,
+    });
+
   const { data: created, error: insertError } = await supabase
     .from('memories')
     .insert({
       title: title.trim(),
+      caption: (caption || '').trim(),
       description: (description || '').trim(),
+      romantic_quote: resolvedQuote,
       memory_date,
       category: category || 'Everyday Magic',
       location: (location || '').trim(),
@@ -141,11 +157,22 @@ export async function updateMemory({
 }) {
   if (!supabase) throw new Error('Supabase is not configured.');
 
+  const resolvedQuote =
+    (updates.romantic_quote || '').trim() ||
+    generateRomanticQuote({
+      memory_date: updates.memory_date,
+      location: updates.location,
+      caption: updates.caption,
+      title: updates.title,
+    });
+
   const { error: updateErr } = await supabase
     .from('memories')
     .update({
       title: updates.title.trim(),
+      caption: (updates.caption || '').trim(),
       description: (updates.description || '').trim(),
+      romantic_quote: resolvedQuote,
       memory_date: updates.memory_date,
       category: updates.category || 'Everyday Magic',
       location: (updates.location || '').trim(),

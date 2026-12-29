@@ -22,6 +22,8 @@ const SAMPLE_MEMORIES = [
   {
     id: 'm-later',
     title: 'Paris Rooftop Sunset',
+    caption: 'City lights below us',
+    romantic_quote: 'Above Paris in August, time slowed down for us.',
     description: 'Golden hour overlooking the city lights.',
     memory_date: '2026-08-18',
     category: 'Adventures & Trips',
@@ -36,11 +38,20 @@ const SAMPLE_MEMORIES = [
         url: 'https://example.com/paris.jpg',
         thumbUrl: 'https://example.com/paris-thumb.jpg',
       },
+      {
+        id: 'p-later-2',
+        storage_path: 'photos/m-later/2.jpg',
+        display_order: 1,
+        url: 'https://example.com/paris-2.jpg',
+        thumbUrl: 'https://example.com/paris-2-thumb.jpg',
+      },
     ],
   },
   {
     id: 'm-earlier',
     title: 'Our First Coffee Date',
+    caption: 'Warm cups and easy conversation',
+    romantic_quote: 'Corner Cafe gave us a quiet hour I still carry with me.',
     description: 'Two hours felt like ten minutes.',
     memory_date: '2025-02-02',
     category: 'Firsts',
@@ -72,6 +83,17 @@ describe('Timeline, Gallery, On This Day, Envelope & Celebration UI', () => {
       .map((el) => el.textContent);
 
     expect(headings).toEqual(['Our First Coffee Date', 'Paris Rooftop Sunset']);
+    expect(screen.getByText('Our Story...')).toBeInTheDocument();
+    expect(screen.getByText('Corner Cafe')).toBeInTheDocument();
+    expect(screen.getByText('Paris')).toBeInTheDocument();
+    expect(
+      screen.getByText('Corner Cafe gave us a quiet hour I still carry with me.')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Above Paris in August, time slowed down for us.')
+    ).toBeInTheDocument();
+    expect(screen.getByAltText('Paris Rooftop Sunset (1)')).toBeInTheDocument();
+    expect(screen.getByAltText('Paris Rooftop Sunset (2)')).toBeInTheDocument();
     expect(screen.getByText('2025')).toBeInTheDocument();
     expect(screen.getByText('2026')).toBeInTheDocument();
   });
@@ -85,12 +107,12 @@ describe('Timeline, Gallery, On This Day, Envelope & Celebration UI', () => {
     );
 
     expect(screen.getByText('Our First Coffee Date')).toBeInTheDocument();
-    expect(screen.getByText('Paris Rooftop Sunset')).toBeInTheDocument();
+    expect(screen.getAllByText('Paris Rooftop Sunset')).toHaveLength(2);
 
     // Filter by Favourites Only
     await user.click(screen.getByRole('button', { name: /Favourites Only/i }));
     expect(screen.queryByText('Our First Coffee Date')).not.toBeInTheDocument();
-    expect(screen.getByText('Paris Rooftop Sunset')).toBeInTheDocument();
+    expect(screen.getAllByText('Paris Rooftop Sunset')).toHaveLength(2);
 
     // Toggle Favourites off & filter by category "Firsts"
     await user.click(screen.getByRole('button', { name: /Favourites Only/i }));

@@ -12,6 +12,8 @@ import {
   Music2,
   Pencil,
   Plus,
+  Quote,
+  RefreshCw,
   Search,
   Sparkles,
   Star,
@@ -26,6 +28,7 @@ import { useMusicPlayer } from '../hooks/useMusicPlayer';
 import { useUniverseData } from '../hooks/useUniverseData';
 import { MEMORY_CATEGORIES } from '../lib/coupleConfig';
 import { formatMemoryDate } from '../lib/dateUtils';
+import { generateRomanticQuote } from '../lib/quoteGenerator';
 import {
   createMemory,
   createSpecialDate,
@@ -47,6 +50,8 @@ const INITIAL_MEMORY_FORM = {
   memory_date: '',
   category: MEMORY_CATEGORIES[0],
   location: '',
+  caption: '',
+  romantic_quote: '',
   description: '',
   is_favourite: false,
 };
@@ -85,6 +90,9 @@ export default function MemoryStudioPage() {
   const [pendingFiles, setPendingFiles] = useState([]); // [{ id, file, previewUrl, progress }]
   const [savingMemory, setSavingMemory] = useState(false);
   const [memoryFeedback, setMemoryFeedback] = useState({ type: '', text: '' });
+  const [quoteManuallyEdited, setQuoteManuallyEdited] = useState(false);
+  const [quoteVariation, setQuoteVariation] = useState(0);
+  const [isDraggingPhotos, setIsDraggingPhotos] = useState(false);
   const pendingFilesRef = useRef([]);
   pendingFilesRef.current = pendingFiles;
 
@@ -135,6 +143,8 @@ export default function MemoryStudioPage() {
     });
     setEditingMemoryId(null);
     setMemoryForm(INITIAL_MEMORY_FORM);
+    setQuoteManuallyEdited(false);
+    setQuoteVariation(0);
     setExistingPhotos([]);
     setRemovedPhotos([]);
     setPendingFiles([]);
@@ -145,15 +155,27 @@ export default function MemoryStudioPage() {
     pendingFiles.forEach((item) => {
       if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
     });
+    const existingQuote = (memory.romantic_quote || '').trim();
     setEditingMemoryId(memory.id);
     setMemoryForm({
       title: memory.title || '',
       memory_date: memory.memory_date || '',
       category: memory.category || MEMORY_CATEGORIES[0],
       location: memory.location || '',
+      caption: memory.caption || '',
+      romantic_quote:
+        existingQuote ||
+        generateRomanticQuote({
+          memory_date: memory.memory_date,
+          location: memory.location,
+          caption: memory.caption,
+          title: memory.title,
+        }),
       description: memory.description || '',
       is_favourite: Boolean(memory.is_favourite),
     });
+    setQuoteManuallyEdited(Boolean(existingQuote));
+    setQuoteVariation(0);
     setExistingPhotos([...(memory.memory_photos || [])]);
     setRemovedPhotos([]);
     setPendingFiles([]);
@@ -162,8 +184,46 @@ export default function MemoryStudioPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSelectPhotos = (e) => {
-    const chosen = Array.from(e.target.files || []);
+  // Auto-generate personal romantic quote when date/location/caption change unless manually edited
+  useEffect(() => {
+    if (quoteManuallyEdited) return;
+    if (!memoryForm.memory_date && !memoryForm.location.trim() && !memoryForm.caption.trim()) {
+      return;
+    }
+    const generated = generateRomanticQuote({
+      memory_date: memoryForm.memory_date,
+      location: memoryForm.location,
+      caption: memoryForm.caption,
+      title: memoryForm.title,
+      variation: quoteVariation,
+    });
+    setMemoryForm((prev) =>
+      prev.romantic_quote === generated ? prev : { ...prev, romantic_quote: generated }
+    );
+  }, [
+    memoryForm.memory_date,
+    memoryForm.location,
+    memoryForm.caption,
+    memoryForm.title,
+    quoteManuallyEdited,
+    quoteVariation,
+  ]);
+
+  const handleRegenerateQuote = () => {
+    const nextVar = quoteVariation + 1;
+    setQuoteManuallyEdited(false);
+    setQuoteVariation(nextVar);
+    const nextQuote = generateRomanticQuote({
+      memory_date: memoryForm.memory_date,
+      location: memoryForm.location,
+      caption: memoryForm.caption,
+      title: memoryForm.title,
+      variation: nextVar,
+    });
+    setMemoryForm((prev) => ({ ...prev, romantic_quote: nextQuote }));
+  };
+
+  const queueChosenFiles = (chosen = []) => {
     if (!chosen.length) return;
 
     const validEntries = [];
@@ -188,7 +248,17 @@ export default function MemoryStudioPage() {
     setMemoryFeedback(
       firstError ? { type: 'error', text: firstError } : { type: '', text: '' }
     );
+  };
+
+  const handleSelectPhotos = (e) => {
+    queueChosenFiles(Array.from(e.target.files || []));
     e.target.value = '';
+  };
+
+  const handleDropPhotos = (e) => {
+    e.preventDefault();
+    setIsDraggingPhotos(false);
+    queueChosenFiles(Array.from(e.dataTransfer?.files || []));
   };
 
   const moveItem = (list, setList, index, direction) => {
@@ -317,6 +387,8 @@ export default function MemoryStudioPage() {
       if (q) {
         const hit =
           m.title?.toLowerCase().includes(q) ||
+          m.caption?.toLowerCase().includes(q) ||
+          m.romantic_quote?.toLowerCase().includes(q) ||
           m.description?.toLowerCase().includes(q) ||
           m.location?.toLowerCase().includes(q) ||
           m.memory_date?.includes(q);
@@ -618,10 +690,63 @@ export default function MemoryStudioPage() {
 
                 <div>
                   <label
+                    htmlFor="memory-caption"
+                    className="mb-1.5 block text-xs font-medium uppercase tracking-[0.16em] text-rosegold-200"
+                  >
+                    Caption (Optional)
+                  </label>
+                  <input
+                    id="memory-caption"
+                    type="text"
+                    value={memoryForm.caption}
+                    onChange={(e) =>
+                      setMemoryForm((f) => ({ ...f, caption: e.target.value }))
+                    }
+                    placeholder="A short note or subtitle for this memory..."
+                    className="input-romance"
+                  />
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="memory-quote"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.16em] text-rosegold-200"
+                    >
+                      <Quote className="h-3.5 w-3.5 text-rosegold-300" />
+                      Romantic Quote (Saved &amp; Editable)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleRegenerateQuote}
+                      className="inline-flex items-center gap-1 rounded-full border border-rosegold-400/30 bg-obsidian/70 px-2.5 py-1 text-[11px] text-blush-200 transition-colors hover:border-blush-300/60"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Regenerate Quote
+                    </button>
+                  </div>
+                  <textarea
+                    id="memory-quote"
+                    rows={2}
+                    value={memoryForm.romantic_quote}
+                    onChange={(e) => {
+                      setQuoteManuallyEdited(true);
+                      setMemoryForm((f) => ({
+                        ...f,
+                        romantic_quote: e.target.value,
+                      }));
+                    }}
+                    placeholder="Automatically generated from date, location & caption — or write your own..."
+                    className="input-romance resize-y font-serif text-base italic text-blush-100"
+                  />
+                </div>
+
+                <div>
+                  <label
                     htmlFor="memory-story"
                     className="mb-1.5 block text-xs font-medium uppercase tracking-[0.16em] text-rosegold-200"
                   >
-                    Personal Story
+                    Personal Story (Optional)
                   </label>
                   <textarea
                     id="memory-story"
@@ -635,15 +760,27 @@ export default function MemoryStudioPage() {
                   />
                 </div>
 
-                {/* Multi-photo upload */}
+                {/* Multi-photo bulk upload */}
                 <div>
                   <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.16em] text-rosegold-200">
-                    Photographs (JPG, JPEG, PNG, WEBP)
+                    Photographs — Bulk Upload (JPG, JPEG, PNG, WEBP)
                   </label>
-                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-rosegold-400/35 bg-obsidian/60 px-4 py-6 text-center transition-colors hover:border-blush-300/60 hover:bg-obsidian/80">
+                  <label
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDraggingPhotos(true);
+                    }}
+                    onDragLeave={() => setIsDraggingPhotos(false)}
+                    onDrop={handleDropPhotos}
+                    className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-4 py-6 text-center transition-colors ${
+                      isDraggingPhotos
+                        ? 'border-blush-300 bg-burgundy-900/40'
+                        : 'border-rosegold-400/35 bg-obsidian/60 hover:border-blush-300/60 hover:bg-obsidian/80'
+                    }`}
+                  >
                     <Upload className="h-6 w-6 text-rosegold-300" />
                     <span className="mt-2 text-sm font-medium text-cream-100">
-                      Choose one or multiple photographs
+                      Drag &amp; drop or choose multiple photographs
                     </span>
                     <span className="mt-0.5 text-xs text-rosegold-300/70">
                       Instant preview &amp; reordering before upload
